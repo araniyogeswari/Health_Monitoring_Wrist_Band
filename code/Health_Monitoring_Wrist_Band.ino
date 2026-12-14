@@ -3,29 +3,23 @@
 #include <Adafruit_SSD1306.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
-
 // =====================================================
 // I2C
 // =====================================================
 #define SDA_PIN 21
 #define SCL_PIN 22
-
 // =====================================================
 // MPU6050
 // =====================================================
 #define MPU_ADDR 0x68
-
 #define PWR_MGMT_1   0x6B
 #define ACCEL_XOUT_H 0x3B
-
 // =====================================================
 // DS18B20
 // =====================================================
 #define DS18B20_PIN 4
-
 OneWire oneWire(DS18B20_PIN);
 DallasTemperature ds18b20(&oneWire);
-
 // =====================================================
 // OLED
 // =====================================================
@@ -33,58 +27,43 @@ DallasTemperature ds18b20(&oneWire);
 #define SCREEN_HEIGHT 64
 #define OLED_ADDR 0x3C
 #define OLED_RESET -1
-
 Adafruit_SSD1306 display(
   SCREEN_WIDTH,
   SCREEN_HEIGHT,
   &Wire,
   OLED_RESET
 );
-
 // =====================================================
 // PULSE SENSOR
 // =====================================================
 #define PULSE_PIN 34
-
 int pulseValue = 0;
-
 // Automatic pulse detection
 float pulseBaseline = 0;
 float pulseThreshold = 0;
-
 bool beatDetected = false;
-
 unsigned long lastBeatTime = 0;
-
 int bpm = 0;
-
 // =====================================================
 // MPU VALUES
 // =====================================================
 int16_t AcX, AcY, AcZ;
 int16_t GyX, GyY, GyZ;
-
 float gx = 0;
 float gy = 0;
 float gz = 0;
-
 // =====================================================
 // TEMPERATURE
 // =====================================================
 float temperature = 0;
-
 // =====================================================
 // GYROSCOPE FALL DETECTION
 // =====================================================
 float gyroMagnitude = 0;
-
 float gyroFallThreshold = 250.0;
-
 bool possibleFall = false;
 bool fallDetected = false;
-
 unsigned long fallStartTime = 0;
-
 // =====================================================
 // TIMERS
 // =====================================================
@@ -92,49 +71,38 @@ unsigned long lastPulseSample = 0;
 unsigned long lastTemperatureRead = 0;
 unsigned long lastDisplayUpdate = 0;
 unsigned long lastSerialUpdate = 0;
-
 // =====================================================
 // WRITE MPU REGISTER
 // =====================================================
 void writeMPU(byte reg, byte data) {
-
   Wire.beginTransmission(MPU_ADDR);
   Wire.write(reg);
   Wire.write(data);
   Wire.endTransmission();
 }
-
 // =====================================================
 // READ MPU6050
 // =====================================================
 void readMPU() {
-
   Wire.beginTransmission(MPU_ADDR);
   Wire.write(ACCEL_XOUT_H);
   Wire.endTransmission(false);
-
   Wire.requestFrom(MPU_ADDR, 14);
-
   if (Wire.available() == 14) {
-
     AcX = (Wire.read() << 8) | Wire.read();
     AcY = (Wire.read() << 8) | Wire.read();
     AcZ = (Wire.read() << 8) | Wire.read();
-
     // Skip MPU6050 temperature
     Wire.read();
     Wire.read();
-
     GyX = (Wire.read() << 8) | Wire.read();
     GyY = (Wire.read() << 8) | Wire.read();
     GyZ = (Wire.read() << 8) | Wire.read();
   }
-
   // Convert gyro raw values to degrees/second
   gx = GyX / 131.0;
   gy = GyY / 131.0;
   gz = GyZ / 131.0;
-
   // Gyroscope magnitude
   gyroMagnitude = sqrt(
     (gx * gx) +
@@ -142,138 +110,95 @@ void readMPU() {
     (gz * gz)
   );
 }
-
 // =====================================================
 // FALL DETECTION USING ONLY GYROSCOPE
 // =====================================================
 void detectFall() {
-
   // First sudden rotational movement
   if (gyroMagnitude > gyroFallThreshold &&
       !possibleFall &&
       !fallDetected) {
-
     possibleFall = true;
-
     fallStartTime = millis();
-
     Serial.println();
     Serial.println("POSSIBLE FALL DETECTED!");
   }
-
   // Confirm fall if strong movement continues
   if (possibleFall) {
-
     if (gyroMagnitude > gyroFallThreshold) {
-
       fallDetected = true;
-
       possibleFall = false;
-
       fallStartTime = millis();
-
       Serial.println();
       Serial.println("********************************");
       Serial.println("       FALL DETECTED!");
       Serial.println("********************************");
     }
-
     // Cancel possible fall after 1 second
     if (millis() - fallStartTime > 1000) {
-
       possibleFall = false;
     }
   }
-
   // Keep fall status for 5 seconds
   if (fallDetected) {
-
     if (millis() - fallStartTime > 5000) {
-
       fallDetected = false;
     }
   }
 }
-
 // =====================================================
 // INITIALIZE PULSE BASELINE
 // =====================================================
 void calibratePulseSensor() {
-
   Serial.println();
   Serial.println("Calibrating pulse sensor...");
   Serial.println("Place finger on sensor and keep still.");
-
   long total = 0;
-
   const int samples = 300;
-
   for (int i = 0; i < samples; i++) {
-
     int value = analogRead(PULSE_PIN);
-
     total += value;
-
     delay(5);
   }
-
   pulseBaseline = total / (float)samples;
-
   // Dynamic threshold
   pulseThreshold = pulseBaseline + 80;
-
   Serial.print("Pulse baseline: ");
   Serial.println(pulseBaseline);
-
   Serial.print("Pulse threshold: ");
   Serial.println(pulseThreshold);
-
   Serial.println("Pulse sensor ready.");
 }
-
 // =====================================================
 // READ HEART RATE
 // =====================================================
 void readHeartRate() {
-
   unsigned long currentTime = micros();
-
   // Sample every 10 ms
   if (currentTime - lastPulseSample < 10000) {
     return;
   }
-
   lastPulseSample = currentTime;
-
   pulseValue = analogRead(PULSE_PIN);
-
   // Slowly update baseline
   pulseBaseline =
     (pulseBaseline * 0.995) +
     (pulseValue * 0.005);
-
   // Dynamic threshold
   pulseThreshold = pulseBaseline + 60;
-
   unsigned long now = millis();
-
   // ===================================================
   // BEAT DETECTION
   // ===================================================
   if (pulseValue > pulseThreshold &&
       !beatDetected) {
-
     beatDetected = true;
-
     if (lastBeatTime > 0) {
-
       unsigned long beatInterval =
         now - lastBeatTime;
-
       // Valid heartbeat interval
       if (beatInterval >= 300 &&
           beatInterval <= 2000) {
-
         int newBPM =
           60000 / beatInterval;
 
