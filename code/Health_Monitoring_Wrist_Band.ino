@@ -201,162 +201,107 @@ void readHeartRate() {
           beatInterval <= 2000) {
         int newBPM =
           60000 / beatInterval;
-
         // Basic smoothing
         if (bpm == 0) {
-
           bpm = newBPM;
-
         }
         else {
-
-          bpm =
-            (bpm * 0.7) +
-            (newBPM * 0.3);
+          bpm =(bpm * 0.7) + (newBPM * 0.3);
         }
       }
     }
-
     lastBeatTime = now;
   }
-
   // Reset beat detection
   if (pulseValue < pulseBaseline) {
-
     beatDetected = false;
   }
-
   // If no beat for 3 seconds
   if (lastBeatTime > 0 &&
       now - lastBeatTime > 3000) {
-
     bpm = 0;
   }
-
   // Safety limits
   if (bpm < 30 || bpm > 220) {
-
     bpm = 0;
   }
 }
-
 // =====================================================
 // READ DS18B20
 // =====================================================
 void readTemperature() {
-
   if (millis() - lastTemperatureRead < 1000) {
     return;
   }
-
   lastTemperatureRead = millis();
-
   ds18b20.requestTemperatures();
-
-  float temp =
-    ds18b20.getTempCByIndex(0);
-
+  float temp =ds18b20.getTempCByIndex(0);
   if (temp != DEVICE_DISCONNECTED_C) {
-
     temperature = temp;
   }
 }
-
 // =====================================================
 // OLED
 // =====================================================
 void updateOLED() {
-
   if (millis() - lastDisplayUpdate < 200) {
     return;
   }
-
   lastDisplayUpdate = millis();
-
   display.clearDisplay();
-
   display.setTextColor(SSD1306_WHITE);
   display.setTextSize(1);
-
   // ===================================================
   // TITLE
   // ===================================================
-
   display.setCursor(0, 0);
-
   display.println("SMART EMERGENCY BAND");
-
   display.drawLine(
     0, 10,
     127, 10,
     SSD1306_WHITE
   );
-
   // ===================================================
   // TEMPERATURE
   // ===================================================
-
   display.setCursor(0, 14);
-
   display.print("Temp: ");
-
   if (temperature != DEVICE_DISCONNECTED_C) {
-
     display.print(temperature, 1);
     display.println(" C");
-
   }
   else {
-
     display.println("ERROR");
   }
-
   // ===================================================
   // HEART RATE
   // ===================================================
-
   display.setCursor(0, 25);
-
   display.print("Heart: ");
-
   if (bpm > 0) {
-
     display.print(bpm);
     display.println(" BPM");
-
   }
   else {
-
     display.println("-- BPM");
   }
-
   // ===================================================
   // GYROSCOPE
   // ===================================================
-
   display.setCursor(0, 36);
-
   display.print("GX:");
   display.print(gx, 0);
-
   display.print(" GY:");
   display.print(gy, 0);
-
   display.setCursor(0, 46);
-
   display.print("GZ:");
   display.print(gz, 0);
-
   // ===================================================
   // STATUS
   // ===================================================
-
   display.setCursor(0, 57);
-
   if (fallDetected) {
-
     display.print("FALL DETECTED!");
-
   }
   else if (possibleFall) {
 
