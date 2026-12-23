@@ -45,6 +45,7 @@ The sensors collect health-related data and send it to the ESP32 microcontroller
 - Educational and research purposes
 ## Author
 **Arani Yogeswari**
+24HR1A3003
 Department of Artificial Intelligence and Data Science
 ## Project Repository
 [Health Monitoring Wrist Band – GitHub](https://github.com/araniyogeswari/Health_Monitoring_Wrist_Band)
