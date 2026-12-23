@@ -16,6 +16,9 @@ This folder contains the documentation related to the Health Monitoring Wrist Ba
 - Working Principle
 - Results and Conclusion
 
-**Author:** Arani Yogeswari
+**Author:** 
+Arani Yogeswari
+
+24HR1A3003
 
 **Department:** Artificial Intelligence and Data Science
